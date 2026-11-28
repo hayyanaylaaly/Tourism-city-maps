@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Tourism City Map — Malang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',sans-serif;background:#f7f4ea;color:#18372c;line-height:1.6}
+button,input,select{font-family:inherit}
+header{position:sticky;top:0;z-index:1000;background:rgba(247,244,234,.96);backdrop-filter:blur(12px);border-bottom:1px solid rgba(23,74,58,.1)}
+.nav{max-width:1200px;margin:auto;min-height:70px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;color:#174a3a;font-size:20px}
+.logo span{font-size:27px}
+.language{border:1px solid #cbd8d0;background:white;border-radius:12px;padding:9px 12px;color:#174a3a;outline:none}
+.hero{max-width:1200px;margin:22px auto 0;padding:0 20px}
+.heroBox{min-height:390px;border-radius:30px;overflow:hidden;position:relative;display:flex;align-items:center;padding:45px;background:linear-gradient(rgba(14,57,43,.65),rgba(14,57,43,.72)),url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1600&q=80") center/cover;box-shadow:0 15px 40px rgba(23,74,58,.12)}
+.heroContent{max-width:720px;color:white}
+.heroBadge{display:inline-block;background:#f4c95d;color:#174a3a;padding:7px 13px;border-radius:30px;font-size:13px;font-weight:600;margin-bottom:15px}
+.hero h1{font-size:clamp(34px,5vw,60px);line-height:1.1;margin-bottom:18px}
+.hero p{max-width:650px;font-size:16px;opacity:.94}
+.startBox{margin-top:25px;display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:13px 17px;border-radius:15px;backdrop-filter:blur(8px)}
+.startBox strong{color:#f4c95d}
+.container{max-width:1200px;margin:auto;padding:45px 20px 60px}
+.sectionHead{margin-bottom:25px}
+.sectionHead h2{font-size:28px;color:#174a3a}
+.sectionHead p{color:#60746b;margin-top:5px}
+.searchBox{margin-bottom:30px}
+.searchBox input{width:100%;border:1px solid #d4ddd8;background:white;padding:15px 18px;border-radius:15px;outline:none;font-size:15px;box-shadow:0 5px 20px rgba(23,74,58,.04)}
+.searchBox input:focus{border-color:#5ba87b}
+.category{margin-bottom:48px}
+.categoryTitle{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.categoryTitle h3{color:#174a3a;font-size:24px}
+.categoryTitle span{font-size:27px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:white;border-radius:22px;overflow:hidden;border:1px solid #e2e8e4;box-shadow:0 8px 25px rgba(23,74,58,.06);transition:.25s;cursor:pointer}
+.card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(23,74,58,.12)}
+.cardImage{height:190px;background:#dfe9e2 center/cover no-repeat;position:relative}
+.noPhoto{height:100%;display:flex;align-items:center;justify-content:center;color:#688075;font-size:42px;background:linear-gradient(135deg,#e5eee8,#f7f4ea)}
+.cardBody{padding:18px}
+.cardCategory{display:inline-block;font-size:11px;font-weight:600;color:#2e7d5b;background:#e8f2ec;padding:5px 9px;border-radius:20px;margin-bottom:8px}
+.card h4{color:#174a3a;font-size:18px;line-height:1.35;margin-bottom:8px}
+.cardLocation{font-size:12px;color:#718079;margin-bottom:12px}
+.cardText{font-size:13px;color:#52645c;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cardButton{width:100%;margin-top:15px;border:none;background:#2e7d5b;color:white;padding:11px;border-radius:12px;cursor:pointer;font-weight:600}
+.cardButton:hover{background:#174a3a}
+.empty{background:white;border-radius:18px;padding:25px;text-align:center;color:#718079}
+.modal{position:fixed;inset:0;z-index:3000;background:rgba(8,28,21,.68);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modalBox{width:min(1050px,100%);max-height:94vh;overflow:auto;background:#f7f4ea;border-radius:25px;position:relative;box-shadow:0 25px 70px rgba(0,0,0,.3)}
+.close{position:absolute;right:15px;top:15px;z-index:5;width:40px;height:40px;border:none;border-radius:50%;background:white;color:#174a3a;font-size:22px;cursor:pointer;box-shadow:0 5px 15px rgba(0,0,0,.12)}
+.modalTop{display:grid;grid-template-columns:40% 60%;min-height:310px}
+.modalPhoto{min-height:310px;background:#dfe9e2 center/cover no-repeat}
+.modalInfo{padding:35px}
+.modalCategory{color:#2e7d5b;font-size:13px;font-weight:600}
+.modalInfo h2{color:#174a3a;font-size:30px;line-height:1.2;margin:7px 0 10px}
+.modalLocation{color:#687a72;font-size:13px;margin-bottom:20px}
+.detailGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.detailItem{background:white;padding:13px;border-radius:13px;border:1px solid #e1e8e3}
+.detailItem strong{display:block;color:#2e7d5b;font-size:12px;margin-bottom:4px}
+.detailItem p{font-size:13px;color:#4e6159}
+.modalBottom{padding:0 35px 35px}
+.infoBlock{background:white;border-radius:17px;padding:18px;margin-top:15px;border:1px solid #e1e8e3}
+.infoBlock h3{font-size:17px;color:#174a3a;margin-bottom:7px}
+.infoBlock p{font-size:13px;color:#53645d}
+.travelBox{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}
+.travelItem{background:#e8f2ec;border-radius:15px;padding:15px}
+.travelItem strong{display:block;color:#174a3a;font-size:12px}
+.travelItem span{display:block;color:#2e7d5b;font-weight:700;margin-top:3px}
+#detailMap{height:330px;margin-top:18px;border-radius:18px;overflow:hidden}
+.routeButtons,.videoButtons{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.actionBtn{flex:1;min-width:130px;border:none;border-radius:12px;padding:12px;cursor:pointer;font-weight:600;background:#174a3a;color:white}
+.actionBtn:hover{opacity:.9}
+.videoButtons .actionBtn{background:#5ba87b}
+.menuSection{margin-top:20px}
+.menuSection h3{color:#174a3a;margin-bottom:12px}
+.menuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.menuCard{background:white;border:1px solid #e1e8e3;border-radius:15px;padding:15px}
+.menuCard h4{color:#174a3a;font-size:15px}
+.menuCard p{color:#2e7d5b;font-weight:600;font-size:13px}
+.menuDescription{color:#53645d;font-size:12px;margin-bottom:12px}
+.menuMoreButton{width:100%;margin-top:12px;border:none;background:#2e7d5b;color:white;padding:11px;border-radius:12px;cursor:pointer;font-weight:600}
+.menuMoreButton:hover{background:#174a3a}
+.allMenu{display:none;margin-top:12px;background:white;border:1px solid #e1e8e3;border-radius:15px;padding:15px}
+.allMenu.show{display:block}
+.menuGroup{margin-bottom:18px}
+.menuGroup:last-child{margin-bottom:0}
+.menuGroup h4{color:#174a3a;font-size:15px;margin-bottom:8px}
+.menuList{list-style:none}
+.menuList li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #dce5df;font-size:12px;color:#53645d}
+.menuList li:last-child{border-bottom:none}
+.menuList li span:last-child{color:#2e7d5b;font-weight:700;white-space:nowrap}
+.menuNote{margin-top:12px;color:#7a8881;font-size:11px;line-height:1.5}
+footer{background:#174a3a;color:white;text-align:center;padding:30px 20px}
+footer strong{display:block;margin-bottom:4px}
+footer small{opacity:.75}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.modalTop{grid-template-columns:1fr}.modalPhoto{min-height:230px}}
+@media(max-width:560px){.nav{padding:10px 15px}.logo{font-size:16px}.hero{padding:0 12px}.heroBox{min-height:400px;padding:28px 23px;border-radius:23px}.container{padding:35px 12px 50px}.cards{grid-template-columns:1fr}.detailGrid{grid-template-columns:1fr}.travelBox{grid-template-columns:1fr}.menuGrid{grid-template-columns:1fr}.modalInfo{padding:25px 20px}.modalBottom{padding:0 20px 25px}.modalInfo h2{font-size:25px}#detailMap{height:280px}}
+</style>
+</head>
+<body>
+<header><div class="nav">
+<div class="logo"><span>🌿</span> Tourism City Map</div>
+<select class="language" id="languageSelect" aria-label="Pilih bahasa">
+<option value="id">🇮🇩 Indonesia</option><option value="en">🇬🇧 English</option><option value="jv">🟢 Jawa</option>
+</select>
+</div></header>
+<section class="hero"><div class="heroBox"><div class="heroContent">
+<span class="heroBadge" id="heroBadge">🌱 Panduan Wisata Malang</span>
+<h1 id="heroTitle">Jelajahi Malang dengan cara yang berbeda.</h1>
+<p id="heroText">Temukan wisata alam, budaya, sejarah, kuliner, belanja, pertanian, petualangan, hingga wisata buatan di Kota Malang dan sekitarnya.</p>
+<div class="startBox">📍<span><span id="startLabel">Titik awal perjalanan:</span><strong>SMKN 4 Malang / Edo House Tanimbar</strong></span></div>
+</div></div></section>
+<main class="container">
+<div class="sectionHead"><h2 id="exploreTitle">Jelajahi Destinasi</h2><p id="exploreText">Pilih destinasi untuk melihat informasi, rute, jarak, waktu perjalanan, dan estimasi biaya.</p></div>
+<div class="searchBox"><input type="search" id="searchInput" placeholder="🔎 Cari destinasi wisata Malang..."></div>
+<div id="categoriesContainer"></div>
+</main>
+<footer><strong>Explore Malang. Discover Indonesia.</strong><small>Website project — Malang Tourism</small></footer>
+<div class="modal" id="detailModal"><div class="modalBox">
+<button class="close" id="closeButton">×</button>
+<div class="modalTop"><div class="modalPhoto" id="modalImage"></div><div class="modalInfo">
+<div class="modalCategory" id="modalCategory"></div><h2 id="modalName"></h2><div class="modalLocation" id="modalLocation"></div>
+<div class="detailGrid">
+<div class="detailItem"><strong data-label="attraction">Daya Tarik Utama</strong><p id="modalAttraction"></p></div>
+<div class="detailItem"><strong data-label="facilities">Fasilitas</strong><p id="modalFacilities"></p></div>
+<div class="detailItem"><strong data-label="access">Aksesibilitas</strong><p id="modalAccess"></p></div>
+<div class="detailItem"><strong data-label="price">Harga Tiket</strong><p id="modalPrice"></p></div>
+<div class="detailItem"><strong data-label="hours">Jam Buka</strong><p id="modalHours"></p></div>
+<div class="detailItem"><strong data-label="rating">Rating</strong><p id="modalRating"></p></div>
+</div></div></div>
+<div class="modalBottom">
+<div class="infoBlock"><h3 data-label="advantages">Kelebihan</h3><p id="modalAdvantages"></p></div>
+<div class="infoBlock"><h3 data-label="childSafety">Perlindungan Anak</h3><p id="modalChildSafety"></p></div>
+<div class="travelBox">
+<div class="travelItem"><strong data-label="distance">Jarak</strong><span id="modalDistance">-</span></div>
+<div class="travelItem"><strong data-label="time">Estimasi Waktu</strong><span id="modalTime">-</span></div>
+<div class="travelItem"><strong data-label="cost">Estimasi Biaya</strong><span id="modalCost">-</span></div>
+</div>
+<div id="culinaryMenu" class="menuSection" style="display:none"><h3 data-label="culinary">🍽️ Menu Kuliner</h3><div id="menuDescription" class="menuDescription"></div><div id="menuGrid" class="menuGrid"></div><button id="menuMoreButton" class="menuMoreButton" type="button">Lihat Semua Menu</button><div id="allMenu" class="allMenu"></div></div>
+<div id="detailMap"></div>
+<div class="routeButtons"><button class="actionBtn" id="googleMapsButton">🗺️ Buka Google Maps</button></div>
+<div class="videoButtons"><button class="actionBtn" id="googleVideoButton">🔎 Google Video</button><button class="actionBtn" id="youtubeButton">▶️ YouTube</button><button class="actionBtn" id="tiktokButton">🎵 TikTok</button></div>
+</div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const START={name:"SMKN 4 Malang / Edo House Tanimbar",lat:-7.990185,lng:112.627345};
+const categories=[
+{name:"Alam",icon:"🌿",destinations:[
+{lat:-7.9008,lng:112.5237,maps:"https://maps.app.goo.gl/48yujLBjbEguLkS77",query:"Gunung Panderman, Kota Batu, Jawa Timur",image:"https://cdn.phototourl.com/anon/2026-11-27-7906d70d-16ba-4ee7-a6c4-41516b429701.png",id:{name:"Gunung Panderman",location:"Kehutanan, Kecamatan Batu, Kota Batu, Jawa Timur.",attraction:"Pemandangan Kota Batu dari puncak, udara sejuk, hutan pinus, area Latar Ombo untuk camping, serta pemandangan sunrise dan sunset.",facilities:"Parkir, basecamp registrasi, toilet, musala, warung makan, papan petunjuk, serta area camping.",access:"Dapat dijangkau dengan motor atau mobil. Dari titik awal sekitar 40–50 menit, kemudian dilanjutkan pendakian sekitar 2–3 jam.",price:"Sekitar Rp10.000–Rp20.000.",hours:"Mengikuti jam dan ketentuan jalur pendakian serta pengelola.",rating:"Sekitar 4.6/5.",advantages:"Cocok untuk pendaki pemula, memiliki pemandangan indah, udara sejuk, dan relatif dekat dari Malang.",childSafety:"Anak harus didampingi orang dewasa dan memiliki kemampuan fisik yang sesuai. Perhatikan kondisi jalur, cuaca, dan keselamatan saat mendaki."}},
+{lat:-7.88473,lng:112.47697,maps:"https://maps.app.goo.gl/tJyVBUVQzhzk3c9c7",query:"Air Terjun Coban Rondo, Pandesari, Pujon, Kabupaten Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-1aea4356-ffc4-4140-a009-5cce027ad2de.jpg",id:{name:"Coban Rondo",location:"Jl. Coban Rondo No.30, Krajan, Pandesari, Kecamatan Pujon, Kabupaten Malang, Jawa Timur 65391.",attraction:"Air terjun setinggi sekitar 84 meter dengan suasana hutan hijau, udara sejuk, dan berbagai aktivitas wisata alam.",facilities:"Parkir, toilet, musala, pusat oleh-oleh, warung makan, gazebo, taman labirin, outbound, flying fox, paintball, camping, dan Bobocabin.",access:"Sekitar 30 km dari pusat Kota Malang dengan waktu tempuh sekitar 1–1,5 jam. Jalan menuju lokasi dapat dilalui motor dan mobil.",price:"Sekitar Rp35.000 ditambah biaya wahana tertentu.",hours:"Setiap hari. Jam aktivitas wahana dapat berbeda.",rating:"Sekitar 4.5/5.",advantages:"Air terjun besar dengan suasana alami, akses menuju air terjun relatif mudah, dan udara sejuk.",childSafety:"Anak harus diawasi terutama di sekitar batu, lereng, air terjun, dan wahana yang memiliki risiko tertentu."}},
+{lat:-7.940389,lng:112.529408,maps:"https://maps.app.goo.gl/b8YxtmcxG7G3Nxmg7",query:"Bumi Perkemahan Bedengan, Selorejo, Dau, Kabupaten Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-3b7c232e-3940-407f-9ef2-00d21aad6346.jpg",id:{name:"Bumi Perkemahan Bedengan",location:"Jl. Raya Selokerto, Selorejo, Kecamatan Dau, Kabupaten Malang, Jawa Timur 65151.",attraction:"Kawasan camping dengan hutan pinus, Sungai Metro yang jernih dan dingin, udara sejuk, serta suasana alam yang tenang.",facilities:"Area camping, toilet umum, musala, warung makan, tempat parkir, dan penyewaan perlengkapan camping.",access:"Sekitar 12–15 km dari pusat Malang dengan waktu tempuh sekitar 30–45 menit. Jalan dapat dilalui motor dan mobil, dengan jalur menanjak menjelang lokasi.",price:"Sekitar Rp5.000–Rp20.000.",hours:"Area camping dapat digunakan selama 24 jam sesuai ketentuan pengelola.",rating:"Sekitar 4.6/5.",advantages:"Hutan pinus teduh, sungai yang jernih, suasana tenang, dan biaya relatif terjangkau.",childSafety:"Anak harus diawasi ketika berada di dekat sungai, area camping, serta jalur yang tidak rata."}}
+]},
+{name:"Budaya",icon:"🎭",destinations:[
+{lat:-7.9368,lng:112.624,maps:"https://maps.app.goo.gl/Q6Pk5rsPb37oT1ub9",query:"Soendari Batik, Jalan Soekarno Hatta A2, Mojolangu, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-ebc6e84e-ed6e-4f6e-89b9-c4968031cb39.jpg",id:{name:"Batik Soendari Malang",location:"Jl. PTP II Permata / Jl. Soekarno Hatta No. A2, Mojolangu, Lowokwaru, Kota Malang, Jawa Timur 65142.",attraction:"Tempat untuk mengenal batik khas Malang, melihat berbagai motif batik, serta mempelajari proses pembuatan batik.",facilities:"Area display batik, area kegiatan membatik, tempat produk batik, dan fasilitas untuk kegiatan edukasi.",access:"Mudah dijangkau melalui Jalan Soekarno Hatta menggunakan motor, mobil, maupun transportasi online.",price:"Tidak ada tiket masuk khusus. Kegiatan atau pelatihan membatik dapat memiliki biaya tersendiri.",hours:"Jam operasional dapat berubah; periksa kepada pengelola sebelum berkunjung.",rating:"Sekitar 4.8/5.",advantages:"Memberikan pengalaman mengenal budaya batik Malang secara langsung serta cocok untuk kegiatan edukasi budaya.",childSafety:"Anak sebaiknya didampingi orang dewasa terutama saat mengikuti kegiatan membatik dan menggunakan peralatan."}},
+{lat:-7.929043,lng:112.643439,maps:"https://maps.app.goo.gl/Toqj8LSLpaa29ozw5",query:"Kampung Budaya Polowijen, Jalan Cakalang, Blimbing, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-d531d763-897e-466d-aff0-0b90830db512.jpg",id:{name:"Kampung Budaya Polowijen",location:"Jl. Cakalang, RT.3/RW.2, Polowijen, Blimbing, Kota Malang, Jawa Timur 65126.",attraction:"Pusat kegiatan budaya yang mengenalkan Tari Topeng Malangan, pembuatan topeng dan batik, gamelan, serta sejarah budaya masyarakat setempat.",facilities:"Parkir, musala, toilet, galeri topeng, galeri batik, panggung, gazebo, perpustakaan, warung, homestay, dan toko suvenir.",access:"Dari titik awal sekitar 15–20 menit. Dapat dijangkau dengan motor, mobil, dan transportasi online.",price:"Umumnya tidak memiliki tiket masuk tetap. Workshop dan paket kegiatan dapat memiliki biaya tersendiri.",hours:"Jam kunjungan dan kegiatan mengikuti jadwal pengelola.",rating:"Sekitar 4.5/5.",advantages:"Mendukung pelestarian budaya Malang dan memberikan kesempatan berinteraksi dengan seniman serta mengikuti kegiatan budaya.",childSafety:"Cocok untuk anak dengan pendampingan orang dewasa dan mengikuti aturan selama workshop atau pertunjukan."}},
+{lat:-8.0730276,lng:112.5891289,maps:"https://maps.app.goo.gl/jiiWaBXG244B6hST9",query:"Sanggar Seni Topeng Malang Asmorobangun, Kedungmonggo, Pakisaji, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-6bdba15c-ebc1-4100-a450-b68a2b978c57.jpg",id:{name:"Sanggar Seni Topeng Malang Asmorobangun",location:"Jl. Prajurit Slamet, Kedungmonggo, Karangpandan, Pakisaji, Kabupaten Malang, Jawa Timur 65162.",attraction:"Sanggar seni yang mengenalkan Tari Topeng Malangan, pembelajaran tari, pembuatan topeng, serta sejarah dan filosofi budaya Topeng Malangan.",facilities:"Parkir, pendopo pertunjukan, galeri topeng, tempat latihan tari, toilet, musala, dan tempat membeli suvenir.",access:"Dapat dijangkau menggunakan motor atau mobil menuju kawasan Kedungmonggo, Pakisaji.",price:"Tidak ada tiket masuk tetap. Pertunjukan, workshop, atau paket kelompok dapat memiliki biaya tersendiri.",hours:"Kegiatan mengikuti jadwal sanggar; sebaiknya menghubungi pengelola sebelum datang.",rating:"Sekitar 4.9/5.",advantages:"Memberikan pengalaman langsung mengenal seni Topeng Malangan melalui tari dan pembuatan topeng.",childSafety:"Anak harus didampingi saat mengikuti latihan atau workshop dan menggunakan peralatan sesuai arahan pengelola."}}
+]},
+{name:"Sejarah",icon:"🏛️",destinations:[
+{lat:-8.0037,lng:112.5939,maps:"https://maps.app.goo.gl/qBYSEopc7iu3QMcv9",query:"Candi Badut, Jalan Raya Candi V, Karangwidoro, Dau, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-d1143042-635e-4e45-8f1b-bfef3b8fcc21.jpg",id:{name:"Candi Badut",location:"Jl. Raya Candi V No.5D, Doro, Karangwidoro, Kecamatan Dau, Kabupaten Malang, Jawa Timur 65151.",attraction:"Peninggalan sejarah berupa candi dengan arsitektur kuno dan suasana tenang yang berkaitan dengan sejarah Hindu di Malang.",facilities:"Tempat parkir, toilet, tempat duduk, dan area sekitar candi.",access:"Dapat dijangkau dengan motor, mobil, maupun transportasi online melalui kawasan Karangwidoro, Dau.",price:"Sekitar Rp5.000–Rp10.000.",hours:"Jam kunjungan mengikuti ketentuan pengelola.",rating:"Sekitar 4.5/5.",advantages:"Cocok untuk pembelajaran sejarah dan budaya, fotografi, serta mengenal peninggalan masa lampau di Malang.",childSafety:"Anak perlu diawasi ketika berada di area batu, tangga, dan permukaan tanah yang tidak rata."}},
+{lat:-7.971972,lng:112.620694,maps:"https://maps.app.goo.gl/TmyELXoRVwT3BGJw9",query:"Museum Brawijaya, Jalan Ijen No.25A, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-b5df4c70-d3cb-439f-bbd0-4bf3d5aae0bb.jpg",id:{name:"Museum Brawijaya",location:"Jl. Besar Ijen No.25A, Gading Kasri, Klojen, Kota Malang, Jawa Timur 65115.",attraction:"Museum sejarah yang menyimpan koleksi senjata, tank, kendaraan militer, foto, diorama, dan berbagai benda yang berkaitan dengan perjuangan.",facilities:"Tempat parkir, toilet, musala, ruang koleksi, dan area museum.",access:"Mudah dijangkau dari pusat Kota Malang menggunakan kendaraan pribadi maupun transportasi online.",price:"Sekitar Rp5.000–Rp10.000.",hours:"Jam operasional dapat berubah; periksa informasi museum sebelum berkunjung.",rating:"Sekitar 4.5/5.",advantages:"Memiliki koleksi sejarah yang edukatif dan cocok untuk pelajar maupun pengunjung yang ingin mengenal sejarah perjuangan.",childSafety:"Anak perlu didampingi dan mengikuti aturan museum, termasuk tidak menyentuh koleksi tanpa izin."}},
+{lat:-7.887751,lng:112.663912,maps:"https://maps.app.goo.gl/NejYneeBWVmLJSmV6",query:"Candi Singosari, Candirenggo, Singosari, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-4b40d87c-dc33-4c18-a2a7-d2d0bdebf830.png",id:{name:"Candi Singosari",location:"Jl. Kertanegara, Candirenggo, Singosari, Kabupaten Malang, Jawa Timur 65153.",attraction:"Candi peninggalan sejarah dengan arsitektur Hindu-Buddha yang berkaitan dengan Kerajaan Singhasari.",facilities:"Tempat parkir, toilet, tempat istirahat, dan warung di sekitar kawasan.",access:"Berada dekat jalur utama Malang–Surabaya sehingga dapat dijangkau menggunakan motor maupun mobil.",price:"Sekitar Rp10.000.",hours:"Jam kunjungan mengikuti ketentuan pengelola.",rating:"Sekitar 4.6/5.",advantages:"Cocok untuk wisata sejarah, edukasi peninggalan kerajaan, fotografi, dan mengenal budaya masa lalu.",childSafety:"Anak harus didampingi dan tidak diperbolehkan memanjat atau merusak bagian candi."}}
+]},
+{name:"Religi",icon:"🕌",destinations:[
+{lat:-7.9797,lng:112.6288,maps:"https://maps.app.goo.gl/JXTDJV64Vd63nTo88",query:"Gereja Hati Kudus Yesus Kayutangan, Jalan MGR Sugiyopranoto 2, Malang",image:"https://cdn.phototourl.com/member/2026-09-24-1be6945d-ca1d-4818-a9de-c0def581d260.png",id:{name:"Gereja Hati Kudus Yesus Kayutangan",location:"Jl. MGR Sugiyopranoto No.2, Kiduldalem, Klojen, Kota Malang, Jawa Timur 65119.",attraction:"Gereja bersejarah dengan arsitektur bergaya kolonial dan nilai sejarah perkembangan umat Katolik di Kota Malang.",facilities:"Tempat ibadah, area parkir, toilet, halaman, dan fasilitas pendukung kegiatan keagamaan.",access:"Berada di kawasan pusat kota dengan jalan yang mudah diakses kendaraan. Area dapat ramai saat jadwal ibadah.",price:"Gratis untuk kegiatan ibadah.",hours:"Jam kunjungan mengikuti jadwal gereja dan kegiatan ibadah.",rating:"Sekitar 4.8/5.",advantages:"Memiliki nilai sejarah, religi, dan arsitektur yang menarik serta berada dekat kawasan Kayutangan.",childSafety:"Pengunjung anak harus menjaga ketenangan, mengikuti aturan tempat ibadah, dan selalu didampingi orang dewasa."}},
+{lat:-8.15098,lng:112.71327,maps:"https://maps.app.goo.gl/Z3XJQgicNQcEv6Ey9",query:"Masjid Tiban Malang, Jalan Anggur 17, Sananrejo, Turen",image:"https://cdn.phototourl.com/member/2026-09-24-aa99be0d-b982-458d-96ca-65762a825e3c.jpg",id:{name:"Masjid Tiban Turen Malang",location:"Jl. KH. Wachid Hasyim / Jl. Anggur No.17, Sananrejo, Turen, Kabupaten Malang, Jawa Timur 65175.",attraction:"Masjid dengan arsitektur megah dan unik, dominasi warna biru dan putih, ornamen serta kaligrafi yang menarik, dan berada dalam kompleks pondok pesantren.",facilities:"Tempat ibadah, tempat istirahat, toilet, parkir, toko atau kios, serta fasilitas di dalam kompleks.",access:"Dapat dijangkau menggunakan motor maupun mobil menuju Sananrejo, kemudian mengikuti aturan dan arahan pengelola kompleks.",price:"Gratis atau dapat memberikan donasi sesuai ketentuan.",hours:"Dapat dikunjungi dengan tetap mengikuti aturan kawasan.",rating:"Sekitar 4.6/5.",advantages:"Memiliki arsitektur yang unik, nilai religi dan budaya yang kuat, serta menarik untuk wisata edukasi.",childSafety:"Anak harus diawasi terutama pada tangga, koridor, dan area bertingkat serta tidak memasuki area yang dibatasi."}},
+{lat:-7.987304,lng:112.635849,maps:"https://maps.app.goo.gl/WuXg1KLi6GY84jJv5",query:"Kelenteng Eng An Kiong, Jalan RE Martadinata 1, Malang",image:"https://cdn.phototourl.com/member/2026-09-24-c74e5bb1-1452-4182-b629-c63ca04f2ac8.jpg",id:{name:"Kelenteng Eng An Kiong",location:"Jl. R.E. Martadinata No.1, Kotalama, Kedungkandang, Kota Malang, Jawa Timur 65118.",attraction:"Kelenteng bersejarah dengan arsitektur Tionghoa, ornamen tradisional, serta kegiatan keagamaan dan budaya.",facilities:"Area parkir, tempat ibadah, toilet, dan area sekitar kelenteng.",access:"Dapat dijangkau dengan motor atau mobil melalui jalan perkotaan dengan lalu lintas yang cukup ramai.",price:"Mengikuti ketentuan pengelola.",hours:"Jam kunjungan dapat berubah mengikuti kegiatan keagamaan.",rating:"Sekitar 4.7/5.",advantages:"Memiliki nilai religi, sejarah, dan budaya yang kuat serta dapat menjadi sarana edukasi keberagaman budaya.",childSafety:"Anak harus didampingi, menjaga ketenangan, tidak berlari, dan mengikuti aturan yang berlaku di area kelenteng."}}
+]},
+{name:"Kuliner",icon:"🍜",destinations:[
+{lat:-7.9865,lng:112.6245,maps:"https://maps.app.goo.gl/FvZ7HCkJbUL6W8pT8",query:"Rumah Makan Pecel Kawi Hj Musilah, Jalan Kawi Kios 43B, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-a833565d-df1b-473d-bf03-cb3c7a1195e4.jpg",id:{name:"Pecel Kawi",location:"Jl. Kawi Kios No.43B, Bareng, Klojen, Kota Malang, Jawa Timur 65116.",attraction:"Kuliner khas Malang berupa nasi pecel dengan sayuran, sambal kacang, dan berbagai pilihan lauk. Pecel Kawi dikenal sebagai salah satu kuliner legendaris di Kota Malang.",facilities:"Area makan, meja dan kursi, tempat cuci tangan, toilet, tempat parkir, serta layanan makan di tempat dan dibawa pulang.",access:"Mudah dijangkau menggunakan sepeda motor, mobil, maupun transportasi online. Lokasinya berada di kawasan Kawi yang cukup dekat dari pusat Kota Malang.",price:"Sekitar Rp18.000–Rp30.000 per porsi, tergantung lauk yang dipilih.",hours:"Jam operasional dapat berubah; periksa sebelum berkunjung.",rating:"Sekitar 4.6–4.7/5.",advantages:"Memiliki cita rasa khas, dikenal sebagai kuliner legendaris Malang, harga relatif terjangkau, dan cocok untuk wisata kuliner keluarga.",childSafety:"Anak sebaiknya didampingi saat berada di area makan dan berhati-hati terhadap makanan atau minuman yang masih panas."}},
+{lat:-7.9865,lng:112.6297,maps:"https://maps.app.goo.gl/ftY6sTRD1WjrooPh6",query:"Bakso Solo Kidul Pasar, Jalan Halmahera 12A, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-be9ca8c3-937c-42ca-ac14-c53a24f5b3de.jpg",id:{name:"Bakso Solo Kidul Pasar",location:"Jl. Halmahera No.12A, Kasin, Klojen, Kota Malang, Jawa Timur 65117.",attraction:"Kuliner bakso dengan berbagai pilihan bakso dan pelengkap yang cocok dinikmati sebagai makanan populer di Kota Malang.",facilities:"Area makan, meja dan kursi, tempat cuci tangan, tempat parkir, serta layanan makan di tempat dan dibawa pulang.",access:"Dapat dijangkau menggunakan sepeda motor, mobil, maupun transportasi online melalui kawasan pusat Kota Malang.",price:"Sekitar Rp18.000–Rp30.000 per porsi, tergantung pilihan bakso dan pelengkap.",hours:"Jam operasional dapat berubah; periksa sebelum berkunjung.",rating:"Sekitar 4.6–4.7/5.",advantages:"Rasa bakso mudah diterima berbagai usia, harga cukup terjangkau, pilihan menu beragam, dan cocok untuk wisata kuliner.",childSafety:"Anak perlu didampingi karena kuah bakso biasanya panas dan area makan dapat cukup ramai."}},
+{lat:-7.9739,lng:112.6198,maps:"https://maps.app.goo.gl/qMfPXoxZsvN4rhhu9",query:"Orem-orem AREMA, Jalan Galunggung 56F, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-d3c199e4-4d6b-4b59-b8b0-58f73fbe0ef0.jpg",id:{name:"Orem-Orem AREMA",location:"Jl. Galunggung No.56F, Gading Kasri, Klojen, Kota Malang, Jawa Timur 65115.",attraction:"Orem-orem merupakan makanan khas Malang yang menggunakan tempe, kuah santan, potongan ayam, dan lontong dengan cita rasa gurih dan khas.",facilities:"Area makan, meja dan kursi, tempat cuci tangan, tempat parkir, serta layanan makan di tempat dan dibawa pulang.",access:"Mudah dijangkau menggunakan sepeda motor, mobil, maupun transportasi online karena berada di kawasan Kota Malang.",price:"Sekitar Rp15.000–Rp25.000 per porsi.",hours:"Jam operasional dapat berubah; periksa sebelum berkunjung.",rating:"Sekitar 4.6/5.",advantages:"Menawarkan makanan yang identik dengan Kota Malang, harga terjangkau, cita rasa khas, dan cocok untuk mengenal kuliner tradisional Malang.",childSafety:"Anak perlu didampingi dan berhati-hati karena kuah makanan disajikan dalam kondisi panas."}}
+]},
+{name:"Belanja",icon:"🛍️",destinations:[
+{lat:-7.9815,lng:112.6255,maps:"https://maps.app.goo.gl/KU9oPeHcV85VLTRf7",query:"Malang Strudel, Jalan Semeru 47, Kauman, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-1d6888bf-e230-4d5d-95b6-4082e51afa83.png",id:{name:"Malang Strudel",location:"Jl. Semeru No.47, Kauman, Klojen, Kota Malang, Jawa Timur 65115.",attraction:"Pusat oleh-oleh khas Malang dengan produk utama strudel berisi berbagai varian buah serta aneka oleh-oleh lainnya.",facilities:"Toko oleh-oleh, area display produk, kasir, tempat parkir, dan berbagai pilihan makanan serta oleh-oleh khas Malang.",access:"Mudah dijangkau menggunakan sepeda motor, mobil, maupun transportasi online karena berada di kawasan pusat Kota Malang.",price:"Tidak ada tiket masuk. Harga produk dan oleh-oleh bervariasi sesuai jenis dan ukuran.",hours:"Jam operasional dapat berubah; periksa sebelum berkunjung.",rating:"Sekitar 4.5/5.",advantages:"Pilihan oleh-oleh beragam, lokasi strategis, mudah ditemukan, dan cocok untuk membeli buah tangan setelah berwisata.",childSafety:"Anak sebaiknya tetap didampingi orang dewasa terutama ketika berada di area toko yang ramai."}},
+{lat:-7.96888,lng:112.62804,maps:"https://maps.app.goo.gl/z4DBeD6hAnobLwZ77",query:"Pasar Oro Oro Dowo, Jalan Guntur 20, Malang",image:"https://cdn.phototourl.com/member/2026-09-24-7df7bb06-86ee-4e39-977e-1e0adcfddc5f.jpg",id:{name:"Pasar Oro-Oro Dowo",location:"Jl. Guntur No.20, Oro-Oro Dowo, Klojen, Kota Malang, Jawa Timur 65112.",attraction:"Pasar tradisional yang menyediakan berbagai kebutuhan sehari-hari, bahan makanan, jajanan, serta produk lokal masyarakat Malang.",facilities:"Area kios pedagang, los pasar, tempat parkir, toilet, dan berbagai penjual makanan serta kebutuhan sehari-hari.",access:"Dapat dijangkau dengan sepeda motor, mobil, maupun transportasi online. Akses berada di kawasan perkotaan.",price:"Tidak ada tiket masuk. Harga barang dan makanan berbeda-beda sesuai produk.",hours:"Umumnya buka setiap hari pada pagi hingga siang atau sore hari.",rating:"Sekitar 4.4/5.",advantages:"Memberikan pengalaman berbelanja di pasar tradisional sekaligus mengenal aktivitas dan produk lokal masyarakat Malang.",childSafety:"Anak perlu didampingi karena area pasar dapat ramai, sempit, dan memiliki aktivitas kendaraan serta pedagang."}},
+{lat:-7.9845,lng:112.6305,maps:"https://maps.app.goo.gl/ped9La2j2X2Anft1A",query:"Pasar Besar Kota Malang, Jalan Pasar Besar, Malang",image:"https://cdn.phototourl.com/anon/2026-11-27-d643d748-8e0f-47da-82c2-57e914fe48e8.png",id:{name:"Pasar Besar Malang",location:"Jl. Pasar Besar, Sukoharjo, Klojen, Kota Malang, Jawa Timur 65118.",attraction:"Pusat perdagangan tradisional besar di Kota Malang yang menyediakan pakaian, bahan makanan, kebutuhan rumah tangga, jajanan, dan berbagai barang lainnya.",facilities:"Kios dan los pedagang, area belanja, toilet, tempat makan, serta akses transportasi di sekitar pasar.",access:"Berada di pusat kota sehingga dapat dijangkau menggunakan sepeda motor, mobil, angkutan umum, maupun transportasi online.",price:"Tidak ada tiket masuk. Harga barang berbeda-beda sesuai jenis produk dan pedagang.",hours:"Umumnya buka setiap hari sejak pagi hingga sore atau malam, tergantung toko.",rating:"Sekitar 4.3/5.",advantages:"Pilihan barang sangat beragam, menjadi salah satu pusat perdagangan kota, dan cocok untuk mengenal aktivitas perdagangan tradisional Malang.",childSafety:"Anak harus didampingi orang dewasa karena area pasar ramai dan terdapat banyak aktivitas kendaraan serta kerumunan."}}
+]},
+{name:"Pertanian",icon:"🌱",destinations:[
+{lat:-7.8819,lng:112.5138,maps:"https://maps.app.goo.gl/df8qHPStXA77zR459",query:"Kusuma Agrowisata, Jalan Abdul Gani Atas, Batu, Malang",image:"https://cdn.phototourl.com/member/2026-09-24-47d76539-dfaf-4213-963a-693cf5ee00b3.jpg",id:{name:"Kusuma Agrowisata",location:"Jl. Abdul Gani Atas, Ngaglik, Kota Batu, Jawa Timur 65311.",attraction:"Wisata agro dengan perkebunan apel, jeruk, stroberi, serta berbagai kegiatan edukasi pertanian dan pengalaman memetik hasil kebun.",facilities:"Area perkebunan, tempat petik buah, restoran, penginapan, toilet, tempat parkir, area edukasi, dan fasilitas wisata keluarga.",access:"Dapat dijangkau menggunakan motor maupun mobil melalui jalan menuju kawasan wisata Kota Batu.",price:"Harga tiket dan paket kegiatan berbeda-beda sesuai jenis wisata dan aktivitas yang dipilih.",hours:"Jam kegiatan mengikuti paket wisata.",rating:"Sekitar 4.4/5.",advantages:"Menggabungkan rekreasi, edukasi pertanian, dan kegiatan memetik buah sehingga cocok untuk wisata keluarga dan pembelajaran.",childSafety:"Anak harus didampingi saat berada di area perkebunan dan mengikuti arahan petugas ketika melakukan aktivitas."}},
+{lat:-7.8785,lng:112.7085,maps:"https://maps.app.goo.gl/f9E6VqPry9pdJ4JLA",query:"Wisata Agro Wonosari, Toyomarto, Singosari, Malang",image:"https://cdn.phototourl.com/member/2026-09-23-a3891ec3-715b-46ec-ad0e-f8ff294cbcbd.jpg",id:{name:"Wonosari Agro Tourism",location:"Jl. Desa Toyo Marto, Bodean Putuk, Toyomarto, Singosari, Kabupaten Malang, Jawa Timur 65153.",attraction:"Wisata perkebunan teh dengan suasana hijau dan sejuk, pemandangan perkebunan, serta kegiatan edukasi mengenai tanaman dan proses pengolahan teh.",facilities:"Perkebunan teh, area edukasi, tempat istirahat, toilet, tempat parkir, warung, dan area untuk menikmati pemandangan.",access:"Dapat ditempuh menggunakan sepeda motor atau mobil melalui jalan menuju Toyomarto, Singosari.",price:"Tiket dan biaya kegiatan mengikuti ketentuan pengelola serta paket wisata yang tersedia.",hours:"Jam operasional mengikuti kawasan wisata.",rating:"Sekitar 4.4/5.",advantages:"Menawarkan suasana perkebunan teh yang sejuk, pemandangan hijau, dan pengalaman belajar tentang pertanian serta pengolahan teh.",childSafety:"Anak perlu didampingi ketika berjalan di area perkebunan dan mengikuti batas area yang diperbolehkan."}},
+{lat:-7.93881,lng:112.54629,maps:"https://maps.app.goo.gl/ejSP5vGaMvq8W3Yj6",query:"Wisata Agro Petik Jeruk, Jalan Watu Gede, Selorejo, Dau, Malang",image:"https://cdn.phototourl.com/member/2026-09-23-b5683f5e-a120-4158-857a-0281336ddc16.jpg",id:{name:"Wisata Agro Petik Jeruk Selorejo",location:"Jl. Watu Gede, RT.010/RW.2, Selorejo, Dau, Kabupaten Malang, Jawa Timur 65151.",attraction:"Wisata kebun jeruk yang memungkinkan pengunjung melihat perkebunan secara langsung dan menikmati pengalaman memetik jeruk.",facilities:"Kebun jeruk, area petik buah, tempat istirahat, parkir, dan fasilitas sederhana untuk wisatawan.",access:"Dapat dijangkau dengan sepeda motor maupun mobil melalui kawasan Selorejo, Dau.",price:"Harga tiket dan paket petik jeruk mengikuti musim serta ketentuan masing-masing pengelola kebun.",hours:"Mengikuti jam operasional dan kondisi kebun; sebaiknya menyesuaikan dengan pengelola.",rating:"Sekitar 4.4/5.",advantages:"Memberikan pengalaman langsung memetik jeruk, mengenal kegiatan pertanian, dan menikmati suasana pedesaan yang sejuk.",childSafety:"Anak perlu didampingi saat berada di antara tanaman dan harus berhati-hati pada tanah yang tidak rata."}}
+]},
+{name:"Petualangan",icon:"🧗",destinations:[
+{lat:-7.8,lng:112.548,maps:"https://maps.app.goo.gl/oMQ21WfvrN8yNwxU6",query:"Offroad Coban Talun, Jalan Coban Talun, Tulungrejo, Batu",image:"https://cdn.phototourl.com/member/2026-09-23-4282090d-ab10-413d-a591-e8ee344e8b85.jpg",id:{name:"Off Road Coban Talun",location:"Jl. Coban Talun, Dusun Wonorejo, Tulungrejo, Bumiaji, Kota Batu, Jawa Timur 65336.",attraction:"Petualangan off road menggunakan Jeep melewati jalur alam dengan medan tanah, bebatuan, tanjakan, turunan, dan pemandangan kawasan pegunungan.",facilities:"Jeep off road, jalur petualangan, area parkir, tempat istirahat, serta fasilitas wisata di kawasan Coban Talun.",access:"Dapat dijangkau menggunakan motor atau mobil menuju kawasan Coban Talun, kemudian mengikuti titik keberangkatan dan arahan operator.",price:"Mulai sekitar Rp600.000 per Jeep untuk rute pendek atau dapat mencapai sekitar Rp850.000 per Jeep sesuai rute dan paket.",hours:"Mengikuti jadwal operator dan kondisi cuaca.",rating:"Sekitar 4.7/5.",advantages:"Memberikan pengalaman berkendara di medan alam dengan pemandangan pegunungan dan jalur yang menantang.",childSafety:"Anak harus didampingi orang dewasa, menggunakan perlengkapan keselamatan, dan mengikuti seluruh arahan pengemudi atau operator."}},
+{lat:-7.8869,lng:112.5262,maps:"https://maps.app.goo.gl/Tyvy3wofUsBjoVYF9",query:"Kaliwatu Rafting, Jalan Bung Tomo 19, Bumiaji, Batu",image:"https://cdn.phototourl.com/member/2026-09-23-c65afd74-2d7e-4f72-87ed-7f08b4d63e2f.jpg",id:{name:"Kaliwatu Rafting",location:"Jl. Bung Tomo No.19, Bumiaji, Kota Batu, Jawa Timur 65332.",attraction:"Aktivitas arung jeram menyusuri sungai dengan jeram dan aliran air yang menantang, cocok untuk kegiatan petualangan bersama kelompok.",facilities:"Peralatan rafting, pemandu, area briefing, tempat bilas, toilet, tempat parkir, dan area istirahat.",access:"Dapat dijangkau menggunakan motor maupun mobil menuju kawasan Kaliwatu di Kota Batu.",price:"Harga mengikuti paket rafting dan jenis rute yang dipilih.",hours:"Mengikuti jadwal operator dan kondisi sungai atau cuaca.",rating:"Sekitar 4.7/5.",advantages:"Menawarkan pengalaman arung jeram dengan pemandangan alam dan kegiatan yang cocok untuk kelompok.",childSafety:"Peserta harus memenuhi batas usia atau ketentuan operator, menggunakan perlengkapan keselamatan, dan selalu mengikuti arahan pemandu."}},
+{lat:-7.8515,lng:112.5295,maps:"https://maps.app.goo.gl/JZwoGAC5RL7UGeoZA",query:"Wisata Paralayang, Jalan Brigjend Abd Manan Wijaya 186, Pandesari, Pujon",image:"https://cdn.phototourl.com/member/2026-09-23-c03c4255-5337-485e-ad3c-db089ae33b17.png",id:{name:"Wisata Paralayang Batu",location:"Jl. Brigjend Abd Manan Wijaya No.186, Maron, Pandesari, Pujon, Kabupaten Malang, Jawa Timur 65391.",attraction:"Aktivitas paralayang dari kawasan perbukitan dengan pemandangan Kota Batu dan pegunungan dari ketinggian.",facilities:"Area take-off dan landing, instruktur atau pilot tandem, tempat parkir, area istirahat, dan fasilitas wisata sekitar.",access:"Dapat dijangkau menggunakan motor atau mobil menuju kawasan Pandesari, Pujon melalui jalan menanjak.",price:"Harga mengikuti paket paralayang dan layanan tandem yang dipilih.",hours:"Mengikuti jadwal operator serta kondisi angin dan cuaca.",rating:"Sekitar 4.7/5.",advantages:"Menawarkan pengalaman terbang dari ketinggian dengan pemandangan pegunungan yang luas dan menarik.",childSafety:"Aktivitas harus dilakukan bersama pilot atau instruktur berpengalaman dan mengikuti batas usia serta ketentuan keselamatan operator."}}
+]},
+{name:"Buatan",icon:"🎢",destinations:[
+{lat:-7.92328,lng:112.6571,maps:"https://maps.app.goo.gl/xbwTdz6AcmFD1EsQ7",query:"Hawai Waterpark, Graha Kencana Utara V, Singosari, Malang",image:"https://cdn.phototourl.com/member/2026-09-24-baa8962c-abbf-4b49-8c9f-5aa266cdb86e.jpg",id:{name:"Hawaii Waterpark Malang",location:"Jl. Graha Kencana Utara V, Karanglo, Banjararum, Singosari, Kabupaten Malang, Jawa Timur 65153.",attraction:"Taman rekreasi air dengan berbagai kolam dan wahana permainan air untuk anak-anak, remaja, dan keluarga.",facilities:"Kolam renang, berbagai wahana air, area anak, toilet, ruang bilas, tempat makan, gazebo, loker, dan area parkir.",access:"Mudah dijangkau menggunakan motor atau mobil melalui kawasan Singosari dan jalan utama menuju Malang.",price:"Harga tiket mengikuti ketentuan dan periode kunjungan yang berlaku.",hours:"Umumnya buka sekitar 09.00–17.00 WIB; periksa jadwal terbaru.",rating:"Sekitar 4.4/5.",advantages:"Memiliki banyak pilihan wahana air dan area bermain sehingga cocok untuk rekreasi keluarga.",childSafety:"Anak harus selalu diawasi saat berada di kolam dan menggunakan wahana sesuai batas usia, tinggi, dan aturan keselamatan."}},
+{lat:-7.88802,lng:112.52954,maps:"https://maps.app.goo.gl/K92dQa4T9syHho4Y8",query:"Jawa Timur Park 2, Jalan Jatim Park II 2, Temas, Batu",image:"https://cdn.phototourl.com/member/2026-09-24-3f312b55-4c92-44b0-a4a6-2f8ab9b5f97b.jpg",id:{name:"Jawa Timur Park 2",location:"Jl. Jatim Park II No.2, Temas, Kota Batu, Jawa Timur 65315.",attraction:"Kompleks wisata edukasi dan rekreasi yang menghadirkan Batu Secret Zoo, Museum Satwa, serta berbagai pengalaman mengenal dunia satwa.",facilities:"Kebun binatang, museum satwa, area edukasi, tempat makan, toilet, musala, toko suvenir, tempat istirahat, dan parkir.",access:"Dapat dijangkau menggunakan motor, mobil, maupun transportasi online menuju kawasan wisata Temas, Batu.",price:"Harga tiket mengikuti paket dan ketentuan kunjungan yang berlaku.",hours:"Umumnya buka sekitar 09.30–17.30 WIB.",rating:"Sekitar 4.6/5.",advantages:"Menggabungkan wisata, edukasi satwa, dan rekreasi dalam satu kawasan sehingga cocok untuk keluarga dan pelajar.",childSafety:"Anak harus didampingi dan mengikuti aturan di setiap area satwa serta tidak memberi makan atau menyentuh hewan tanpa izin."}},
+{lat:-7.88773,lng:112.52663,maps:"https://maps.app.goo.gl/1bN8iJg6ZxgED7cC9",query:"Eco Green Park, Jalan Raya Oro-Oro Ombo, Temas, Batu",image:"https://cdn.phototourl.com/member/2026-09-24-24eb0271-b000-423f-9c5c-853689e6b23d.jpg",id:{name:"Eco Green Park",location:"Jl. Raya Oro-Oro Ombo, Temas, Kota Batu, Jawa Timur 65316.",attraction:"Wisata edukasi lingkungan dengan berbagai koleksi burung, area hijau, wahana edukasi, serta kegiatan yang mengenalkan alam dan pengelolaan lingkungan.",facilities:"Area satwa, taman hijau, wahana edukasi, rumah burung, toilet, musala, tempat makan, toko suvenir, dan parkir.",access:"Dapat dijangkau menggunakan motor atau mobil melalui kawasan Oro-Oro Ombo, Kota Batu.",price:"Harga tiket mengikuti ketentuan dan paket kunjungan yang berlaku.",hours:"Umumnya buka sekitar 08.30–16.30 WIB.",rating:"Sekitar 4.4/5.",advantages:"Menggabungkan rekreasi dengan edukasi lingkungan sehingga menarik untuk keluarga dan kegiatan pembelajaran.",childSafety:"Anak perlu didampingi saat berinteraksi dengan area satwa dan mengikuti petunjuk keamanan di setiap wahana."}}
+]}
+];
+
+const culinaryMenus={
+"Pecel Kawi":{description:"Kuliner legendaris Malang dengan nasi pecel, aneka lauk, sayur, minuman, dan jajanan tradisional.",preview:[["Nasi Pecel","Rp20.000"],["Nasi Rawon","Rp27.500"],["Nasi Ayam Goreng","Rp27.500"]],sections:[
+{title:"🍚 Nasi & Makanan",items:[["Nasi Pecel","Rp20.000"],["Nasi Rawon","Rp27.500"],["Nasi Ayam Goreng","Rp27.500"],["Nasi Tempe Penyet","Rp13.000"],["Nasi Super Sedap","Rp24.000"],["Nasi Lodeh","Rp15.000"],["Nasi Campur","Rp22.000"],["Nasi Putih","Rp6.000"],["Nasi Soto Daging","Rp26.500"],["Nasi Soto Ayam","Rp22.000"],["Nasi Jagung","Rp16.000"],["Gado-Gado","Rp15.000"],["Lontong Sayur","Rp13.000"],["Lontong Pecel","Rp15.000"]]},
+{title:"🥬 Sayur & Lauk",items:[["Lodeh Manisa","Rp7.000"],["Oseng Kentang","Rp7.000"],["Oseng Pare","Rp7.000"],["Dadar Jagung","Rp3.500"],["Mendol","Rp2.500"],["Ayam Goreng","Rp20.000"],["Perkedel","Rp5.000"],["Tahu Goreng","Rp2.500"],["Paru","Rp13.000"],["Telur Dadar","Rp8.000"],["Empal","Rp14.500"],["Tempe Goreng","Rp2.500"]]},
+{title:"🥤 Minuman",items:[["Es Teh","Rp7.000"],["Es Lemon Tea","Rp9.000"],["Jus Jeruk","Rp13.000"],["Jus Alpukat","Rp15.000"],["Jus Jambu","Rp13.000"],["Teh Hangat","Rp6.000"],["Wedang Jahe","Rp7.000"]]},
+{title:"🍰 Jajanan",items:[["Pastel","Rp6.000"],["Pisang Goreng","Rp6.000"],["Lemper Ayam","Rp7.000"],["Bugis","Rp6.000"],["Arem-arem","Rp6.000"]]}
+]},
+"Bakso Solo Kidul Pasar":{description:"Bakso dengan pilihan pentol, tahu, bakso goreng, pangsit goreng, lontong, dan minuman.",preview:[["Bakso Pentol","Rp22.500"],["Bakso Pentol + Tahu","Rp22.500"],["Bakso Campur","Rp22.500"]],sections:[
+{title:"🍜 Paket Bakso",items:[["Bakso Pentol","Rp22.500"],["Bakso Pentol + Tahu","Rp22.500"],["Bakso Campur","Rp22.500"],["Bakso Pentol + Pangsit Goreng","Rp22.500"]]},
+{title:"🥣 Menu Satuan",items:[["Bakso Halus / biji","Rp3.750"],["Bakso Kasar / biji","Rp3.750"],["Tahu","Rp3.750"],["Lontong","Rp2.500"],["Bakso Goreng","Rp3.750"],["Goreng Pangsit","Rp3.750"]]},
+{title:"🥤 Minuman",items:[["Teh Botol","Rp6.250"],["Es Jeruk","Rp6.250"],["Jeruk Panas","Rp6.250"]]}
+]},
+"Orem-Orem AREMA":{description:"Orem-orem khas Malang dengan ketupat, tempe, tauge, kuah santan, dan pilihan tambahan telur atau ayam.",preview:[["Orem-Orem Biasa","± Rp10.000"],["Orem-Orem Telur","± Rp13.000"],["Orem-Orem Ayam","± Rp15.000"]],sections:[
+{title:"🍲 Menu Orem-Orem",items:[["Orem-Orem Biasa","± Rp10.000"],["Orem-Orem Telur","± Rp13.000"],["Orem-Orem Ayam","± Rp15.000"]]},
+{title:"🥗 Isi Utama",items:[["Ketupat","Termasuk"],["Tempe","Termasuk"],["Tauge / Kecambah","Termasuk"],["Kuah Santan Kuning","Termasuk"],["Kecap","Termasuk"],["Bawang Goreng","Termasuk"]]}
+]}
+};
+
+const $=id=>document.getElementById(id);
+const container=$("categoriesContainer"),modal=$("detailModal"),languageSelect=$("languageSelect");
+let detailMap=null,routeLine=null,currentDestination=null,currentCategory=null;
+let activeLanguage="id",translationCache={};
+const originalTextNodes=new WeakMap();
+const uiText={
+id:{badge:"🌱 Panduan Wisata Malang",hero:"Jelajahi Malang dengan cara yang berbeda.",heroText:"Temukan wisata alam, budaya, sejarah, kuliner, belanja, pertanian, petualangan, hingga wisata buatan di Kota Malang dan sekitarnya.",start:"Titik awal perjalanan:",explore:"Jelajahi Destinasi",exploreText:"Pilih destinasi untuk melihat informasi, rute, jarak, waktu perjalanan, dan estimasi biaya.",search:"🔎 Cari destinasi wisata Malang...",detail:"Lihat Detail",labels:{attraction:"Daya Tarik Utama",facilities:"Fasilitas",access:"Aksesibilitas",price:"Harga Tiket",hours:"Jam Buka",rating:"Rating",advantages:"Kelebihan",childSafety:"Perlindungan Anak",distance:"Jarak",time:"Estimasi Waktu",cost:"Estimasi Biaya",culinary:"🍽️ Menu Kuliner"},maps:"🗺️ Buka Google Maps",video:"🔎 Google Video",youtube:"▶️ YouTube",tiktok:"🎵 TikTok",allMenu:"Lihat Semua Menu",hideMenu:"Sembunyikan Menu",menuNote:"* Harga merupakan perkiraan berdasarkan informasi menu yang tersedia dan dapat berubah sewaktu-waktu.",calculating:"Menghitung...",noRoute:"Rute tidak dapat dihitung",connection:"Periksa koneksi internet"},
+en:{badge:"🌱 Malang Travel Guide",hero:"Explore Malang in a different way.",heroText:"Discover nature, culture, history, culinary spots, shopping, agriculture, adventure, and man-made attractions in Malang and its surroundings.",start:"Journey starting point:",explore:"Explore Destinations",exploreText:"Choose a destination to see information, routes, distance, travel time, and estimated costs.",search:"🔎 Search Malang attractions...",detail:"View Details",labels:{attraction:"Main Attraction",facilities:"Facilities",access:"Accessibility",price:"Ticket Price",hours:"Opening Hours",rating:"Rating",advantages:"Highlights",childSafety:"Child Safety",distance:"Distance",time:"Estimated Time",cost:"Estimated Cost",culinary:"🍽️ Food Menu"},maps:"🗺️ Open Google Maps",video:"🔎 Google Videos",youtube:"▶️ YouTube",tiktok:"🎵 TikTok",allMenu:"View Full Menu",hideMenu:"Hide Menu",menuNote:"* Prices are estimates based on available menu information and may change.",calculating:"Calculating...",noRoute:"Route could not be calculated",connection:"Check your internet connection"},
+jv:{badge:"🌱 Pandhuan Wisata Malang",hero:"Ayo njelajah Malang kanthi cara sing beda.",heroText:"Temokake wisata alam, budaya, sejarah, kuliner, blanja, tetanen, petualangan, lan wisata gawéan ing Kutha Malang lan sakupenge.",start:"Titik wiwitan lelungan:",explore:"Jelajahi Panggonan Wisata",exploreText:"Pilih panggonan wisata kanggo ndeleng katrangan, rute, jarak, wektu lelungan, lan prakiraan biaya.",search:"🔎 Goleki papan wisata Malang...",detail:"Deleng Rincian",labels:{attraction:"Daya Tarik Utama",facilities:"Fasilitas",access:"Akses",price:"Rega Tiket",hours:"Jam Bukak",rating:"Rating",advantages:"Kauntungan",childSafety:"Kaslametan Bocah",distance:"Jarak",time:"Prakiraan Wektu",cost:"Prakiraan Biaya",culinary:"🍽️ Menu Panganan"},maps:"🗺️ Bukak Google Maps",video:"🔎 Video Google",youtube:"▶️ YouTube",tiktok:"🎵 TikTok",allMenu:"Deleng Kabeh Menu",hideMenu:"Singidaken Menu",menuNote:"* Rega mung prakiraan saka informasi menu sing kasedhiya lan bisa owah.",calculating:"Ngetung...",noRoute:"Rute ora bisa dietung",connection:"Priksa sambungan internet"}
+};
+function t(key){return uiText[activeLanguage][key]||uiText.id[key]||key}
+function renderCategories(){
+ container.innerHTML="";
+ categories.forEach(category=>{
+  const section=document.createElement("section");section.className="category";section.dataset.category=category.name;
+  section.innerHTML=`<div class="categoryTitle"><span>${category.icon}</span><h3>${category.name}</h3></div><div class="cards"></div>`;
+  const cards=section.querySelector(".cards");
+  category.destinations.forEach(destination=>cards.appendChild(createCard(destination,category)));
+  container.appendChild(section);
+ });
+ applyInterfaceLanguage();
+}
+function createCard(destination,category){
+ const card=document.createElement("article");card.className="card";
+ const imageHTML=destination.image?`<div class="cardImage" style="background-image:url('${destination.image}')"></div>`:`<div class="cardImage"><div class="noPhoto">${category.icon}</div></div>`;
+ card.innerHTML=`${imageHTML}<div class="cardBody"><span class="cardCategory">${category.name}</span><h4>${destination.id.name}</h4><div class="cardLocation">📍 ${destination.id.location}</div><p class="cardText">${destination.id.attraction}</p><button class="cardButton">${t("detail")}</button></div>`;
+ card.addEventListener("click",()=>openModal(destination,category));return card;
+}
+function applyInterfaceLanguage(){
+ const u=uiText[activeLanguage];
+ $("heroBadge").textContent=u.badge;$("heroTitle").textContent=u.hero;$("heroText").textContent=u.heroText;$("startLabel").textContent=u.start;
+ $("exploreTitle").textContent=u.explore;$("exploreText").textContent=u.exploreText;$("searchInput").placeholder=u.search;
+ document.querySelectorAll("[data-label]").forEach(el=>{const k=el.dataset.label;el.textContent=u.labels[k]||el.textContent});
+ $("googleMapsButton").textContent=u.maps;$("googleVideoButton").textContent=u.video;$("youtubeButton").textContent=u.youtube;$("tiktokButton").textContent=u.tiktok;
+ if(!$("allMenu").classList.contains("show"))$("menuMoreButton").textContent=u.allMenu;
+ if(currentDestination){$("modalCategory").textContent=categoryName(currentCategory);renderMenu(currentCategory,currentDestination)}
+}
+function categoryName(category){return category?({id:category.name,en:({Alam:"Nature",Budaya:"Culture",Sejarah:"History",Religi:"Religion",Kuliner:"Culinary",Belanja:"Shopping",Pertanian:"Agriculture",Petualangan:"Adventure",Buatan:"Attractions"})[category.name]||category.name,jv:({Alam:"Alam",Budaya:"Budaya",Sejarah:"Sejarah",Religi:"Agama",Kuliner:"Kuliner",Belanja:"Blanja",Pertanian:"Tetanen",Petualangan:"Petualangan",Buatan:"Papan Wisata"})[category.name]||category.name})[activeLanguage]: ""}
+function renderMenu(category,destination){
+ const menuData=culinaryMenus[destination.id.name];
+ if(category.name==="Kuliner"&&menuData){
+  $("culinaryMenu").style.display="block";$("menuDescription").textContent=menuData.description;$("menuGrid").innerHTML="";$("allMenu").innerHTML="";$("allMenu").classList.remove("show");$("menuMoreButton").textContent=t("allMenu");
+  menuData.preview.forEach(menu=>{const item=document.createElement("div");item.className="menuCard";item.innerHTML=`<h4>🍽️ ${menu[0]}</h4><p>${menu[1]}</p>`;$("menuGrid").appendChild(item)});
+  menuData.sections.forEach(section=>{const group=document.createElement("div");group.className="menuGroup";group.innerHTML=`<h4>${section.title}</h4><ul class="menuList">${section.items.map(item=>`<li><span>${item[0]}</span><span>${item[1]}</span></li>`).join("")}</ul>`;$("allMenu").appendChild(group)});
+  const note=document.createElement("div");note.className="menuNote";note.textContent=uiText[activeLanguage].menuNote;$("allMenu").appendChild(note);
+ }else{$("culinaryMenu").style.display="none";$("menuGrid").innerHTML="";$("menuDescription").textContent="";$("allMenu").innerHTML="";$("allMenu").classList.remove("show")}
+}
+$("menuMoreButton").addEventListener("click",()=>{const box=$("allMenu");box.classList.toggle("show");$("menuMoreButton").textContent=box.classList.contains("show")?t("hideMenu"):t("allMenu")});
+function openModal(destination,category){
+ currentDestination=destination;currentCategory=category;modal.classList.add("show");
+ $("modalCategory").textContent=categoryName(category);$("modalName").textContent=destination.id.name;$("modalLocation").textContent=destination.id.location;
+ $("modalAttraction").textContent=destination.id.attraction;$("modalFacilities").textContent=destination.id.facilities;$("modalAccess").textContent=destination.id.access;$("modalPrice").textContent=destination.id.price;$("modalHours").textContent=destination.id.hours;$("modalRating").textContent=destination.id.rating;$("modalAdvantages").textContent=destination.id.advantages;$("modalChildSafety").textContent=destination.id.childSafety;
+ if(destination.image){$("modalImage").style.backgroundImage=`url("${destination.image}")`;$("modalImage").innerHTML=""}else{$("modalImage").style.backgroundImage="";$("modalImage").innerHTML=`<div class="noPhoto">${category.icon}</div>`}
+ renderMenu(category,destination);setTimeout(()=>loadMap(destination),180);if(activeLanguage!=="id")setTimeout(()=>translatePage(activeLanguage),80);
+}
+async function resolveCoordinates(destination){
+ if(destination._geocoded)return destination;
+ try{
+  const q=encodeURIComponent(destination.query||destination.id.name+", Malang, Indonesia");
+  const response=await fetch("https://photon.komoot.io/api/?q="+q+"&limit=1",{headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("Geocoding request failed");
+  const data=await response.json(),feature=data.features&&data.features[0];
+  if(feature&&feature.geometry&&feature.geometry.coordinates){
+   const [lng,lat]=feature.geometry.coordinates;
+   if(Number.isFinite(lat)&&Number.isFinite(lng)&&lat>-8.5&&lat<-7.3&&lng>111.8&&lng<113.2){
+    destination.lat=lat;destination.lng=lng;destination._geocoded=true;
+   }
+  }
+ }catch(error){console.warn("Geocoding memakai koordinat cadangan:",destination.id.name,error)}
+ return destination;
+}
+async function loadMap(destination){
+ if(detailMap){detailMap.remove();detailMap=null}routeLine=null;
+ if(!window.L){$("modalDistance").textContent="Peta gagal dimuat";return}
+ const mapElement=$("detailMap");detailMap=L.map(mapElement).setView([START.lat,START.lng],12);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(detailMap);
+ L.marker([START.lat,START.lng]).addTo(detailMap).bindPopup(`<b>${START.name}</b><br>Titik awal perjalanan`);
+ $("modalDistance").textContent="Mencari titik lokasi...";$("modalTime").textContent="-";$("modalCost").textContent="-";
+ await resolveCoordinates(destination);
+ if(!detailMap||currentDestination!==destination)return;
+ const destPoint=[destination.lat,destination.lng];
+ L.marker(destPoint).addTo(detailMap).bindPopup(`<b>${destination.id.name}</b>`);
+ detailMap.fitBounds([[START.lat,START.lng],destPoint],{padding:[35,35]});
+ calculateRoute(destination);
+ setTimeout(()=>detailMap&&detailMap.invalidateSize(),100);
+}
+async function calculateRoute(destination){
+ try{
+  $("modalDistance").textContent=t("calculating");$("modalTime").textContent=t("calculating");$("modalCost").textContent=t("calculating");
+  const url=`https://router.project-osrm.org/route/v1/driving/${START.lng},${START.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+  const response=await fetch(url);if(!response.ok)throw new Error("Route error");
+  const data=await response.json();if(!data.routes||!data.routes.length)throw new Error("No route");
+  if(!detailMap||currentDestination!==destination)return;
+  const route=data.routes[0];if(routeLine)routeLine.remove();
+  routeLine=L.geoJSON(route.geometry,{style:{weight:5,color:"#2e7d5b"}}).addTo(detailMap);detailMap.fitBounds(routeLine.getBounds(),{padding:[35,35]});
+  const km=route.distance/1000,minutes=Math.round(route.duration/60);
+  $("modalDistance").textContent=`${km.toFixed(1)} km`;$("modalTime").textContent=formatTime(minutes);
+  const c=costs(km);$("modalCost").innerHTML=`GrabBike: ${c.bike}<br>GrabCar: ${c.car}`;
+ }catch(error){console.error(error);$("modalDistance").textContent=t("noRoute");$("modalTime").textContent="-";$("modalCost").textContent=t("connection")}
+}
+function formatTime(minutes){if(minutes<60)return `± ${minutes} menit`;const hours=Math.floor(minutes/60),remaining=minutes%60;return remaining===0?`± ${hours} jam`:`± ${hours} jam ${remaining} menit`}
+function costs(km){const bike=Math.max(10000,Math.round((km*2500)/1000)*1000),car=Math.max(15000,Math.round((km*4500)/1000)*1000);return{bike:"± Rp"+bike.toLocaleString("id-ID"),car:"± Rp"+car.toLocaleString("id-ID")}}
+$("googleMapsButton").addEventListener("click",()=>{if(currentDestination&&currentDestination.maps)window.open(currentDestination.maps,"_blank","noopener,noreferrer")});
+$("googleVideoButton").addEventListener("click",()=>{if(currentDestination)window.open(`https://www.google.com/search?tbm=vid&q=${encodeURIComponent(currentDestination.id.name+" Malang video")}`,"_blank","noopener,noreferrer")});
+$("youtubeButton").addEventListener("click",()=>{if(currentDestination)window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(currentDestination.id.name+" Malang")}`,"_blank","noopener,noreferrer")});
+$("tiktokButton").addEventListener("click",()=>{if(currentDestination)window.open(`https://www.tiktok.com/search?q=${encodeURIComponent(currentDestination.id.name+" Malang")}`,"_blank","noopener,noreferrer")});
+function closeModal(){modal.classList.remove("show");if(detailMap){detailMap.remove();detailMap=null}routeLine=null;currentDestination=null;currentCategory=null}
+$("closeButton").addEventListener("click",closeModal);modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+$("searchInput").addEventListener("input",function(){
+ const keyword=this.value.toLowerCase().trim();
+ document.querySelectorAll(".category").forEach(section=>{let visible=0;section.querySelectorAll(".card").forEach(card=>{const show=card.textContent.toLowerCase().includes(keyword);card.style.display=show?"":"none";if(show)visible++});section.style.display=visible?"":"none"});
+});
+
+/* Penerjemah teks dinamis: berlaku untuk kartu, detail, menu, dan teks antarmuka.
+   Bahasa Jawa memakai kode Google Translate "jw" pada endpoint terjemahan. */
+async function translateText(text,language){
+ const target=language==="jv"?"jw":language;
+ const key=language+"::"+text;
+ if(translationCache[key])return translationCache[key];
+ try{
+  const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=id&tl="+target+"&dt=t&q="+encodeURIComponent(text);
+  const response=await fetch(url);if(!response.ok)throw new Error("Translation unavailable");
+  const data=await response.json();const translated=(data[0]||[]).map(part=>part[0]||"").join("");
+  if(translated)translationCache[key]=translated;
+  return translated||text;
+ }catch(error){console.warn("Terjemahan gagal:",error);return text}
+}
+function collectTextNodes(root){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(node){
+  if(!node.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+  const parent=node.parentElement;if(!parent||["SCRIPT","STYLE","NOSCRIPT"].includes(parent.tagName))return NodeFilter.FILTER_REJECT;
+  if(parent.closest("#detailMap,.leaflet-control,.leaflet-popup"))return NodeFilter.FILTER_REJECT;
+  return NodeFilter.FILTER_ACCEPT;
+ }});
+ const nodes=[];while(walker.nextNode()){const node=walker.currentNode;if(!originalTextNodes.has(node))originalTextNodes.set(node,node.nodeValue);nodes.push(node)}return nodes;
+}
+async function translatePage(language){
+ if(language==="id")return;
+ const nodes=collectTextNodes(document.body);
+ let index=0;
+ async function worker(){
+  while(index<nodes.length){
+   const node=nodes[index++],original=originalTextNodes.get(node);
+   if(!original||!original.trim())continue;
+   const result=await translateText(original,language);
+   if(node.isConnected)node.nodeValue=result;
+  }
+ }
+ await Promise.all(Array.from({length:5},worker));
+}
+async function setLanguage(language){
+ activeLanguage=language;document.documentElement.lang=language==="jv"?"jv":language;
+ const nodes=collectTextNodes(document.body);
+ nodes.forEach(node=>{const original=originalTextNodes.get(node);if(original)node.nodeValue=original});
+ applyInterfaceLanguage();
+ if(language!=="id"){
+  languageSelect.disabled=true;languageSelect.style.opacity=".65";
+  await translatePage(language);
+  languageSelect.disabled=false;languageSelect.style.opacity="1";
+ }
+}
+languageSelect.addEventListener("change",()=>setLanguage(languageSelect.value));
+renderCategories();
+</script>
+</body>
+</html>
